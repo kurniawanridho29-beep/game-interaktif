@@ -762,8 +762,7 @@
   <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
  </head>
  <body>
-  <div class="container"><!-- Cover Screen -->
-   <div id="coverScreen" class="cover-screen">
+  <div class="container"><div id="coverScreen" class="cover-screen">
     <div class="cover-content">
      <div class="game-logo">
       🎯
@@ -773,11 +772,8 @@
      <div class="menu-buttons"><button class="menu-button" id="setupMenuBtn"> ⚙️ Setup Game </button> <button class="menu-button" id="startGameBtn" disabled> 🚀 Mulai Game </button>
      </div>
     </div>
-   </div><!-- Setup Menu -->
-   <div id="setupMenu" class="setup-menu">
-    <h2 class="setup-title">⚙️ Setup Game - Buat 5 Soal</h2><!-- 5 Question Forms -->
-    <div id="questionForms"><!-- Question 1 -->
-     <div class="question-form" data-question="1">
+   </div><div id="setupMenu" class="setup-menu">
+    <h2 class="setup-title">⚙️ Setup Game - Buat 5 Soal</h2><div id="questionForms"><div class="question-form" data-question="1">
       <div class="question-header"><span class="question-badge">1</span>
        <h3>Soal 1</h3>
       </div>
@@ -817,8 +813,7 @@
         </div>
        </div>
       </div>
-     </div><!-- Question 2 -->
-     <div class="question-form" data-question="2">
+     </div><div class="question-form" data-question="2">
       <div class="question-header"><span class="question-badge">2</span>
        <h3>Soal 2</h3>
       </div>
@@ -858,8 +853,7 @@
         </div>
        </div>
       </div>
-     </div><!-- Question 3 -->
-     <div class="question-form" data-question="3">
+     </div><div class="question-form" data-question="3">
       <div class="question-header"><span class="question-badge">3</span>
        <h3>Soal 3</h3>
       </div>
@@ -899,8 +893,7 @@
         </div>
        </div>
       </div>
-     </div><!-- Question 4 -->
-     <div class="question-form" data-question="4">
+     </div><div class="question-form" data-question="4">
       <div class="question-header"><span class="question-badge">4</span>
        <h3>Soal 4</h3>
       </div>
@@ -940,8 +933,7 @@
         </div>
        </div>
       </div>
-     </div><!-- Question 5 -->
-     <div class="question-form" data-question="5">
+     </div><div class="question-form" data-question="5">
       <div class="question-header"><span class="question-badge">5</span>
        <h3>Soal 5</h3>
       </div>
@@ -988,8 +980,7 @@
     <div id="loadingSave" class="loading hidden">
      <div class="spinner"></div> Menyimpan semua soal...
     </div>
-   </div><!-- Game Screen -->
-   <div id="gameScreen" class="game-screen">
+   </div><div id="gameScreen" class="game-screen">
     <div class="game-header">
      <div class="game-info" id="questionCounter">
       📝 Soal 1 dari 5
@@ -1001,11 +992,9 @@
       🏆 Skor: 0
      </div>
     </div>
-    <div id="questionSlides"><!-- Question slides will be generated here -->
-    </div>
+    <div id="questionSlides"></div>
     <div id="gameMessage" class="game-message hidden"></div>
-   </div><!-- Results Screen -->
-   <div id="resultsScreen" class="results-screen">
+   </div><div id="resultsScreen" class="results-screen">
     <div class="results-content">
      <h2 class="results-title">🎉 Game Selesai!</h2>
      <div class="final-score" id="finalScore">
@@ -1559,10 +1548,6 @@
             elements.questionSlides.innerHTML = '';
             
             gameState.questions.forEach((question, index) => {
-                const cropData = JSON.parse(question.crop_data);
-                
-                // Create cropped image canvas
-                const croppedImageSrc = createCroppedImage(question.image_data, cropData);
                 
                 const slideHTML = `
                     <div class="question-slide" id="slide-${index}">
@@ -1581,10 +1566,8 @@
                 
                 elements.questionSlides.innerHTML += slideHTML;
                 
-                // Draw cropped image on canvas after DOM is updated
-                setTimeout(() => {
-                    drawCroppedImage(question.image_data, cropData, `cropped-${index}`);
-                }, 100);
+                // Panggilan drawCroppedImage dihapus dari sini
+                // dan dipindahkan ke showQuestion() untuk menjamin canvas sudah terlihat
             });
         }
 
@@ -1596,6 +1579,9 @@
             const ctx = canvas.getContext('2d');
             const img = new Image();
             
+            // Set image source before onload
+            img.src = imageData;
+
             img.onload = function() {
                 // Set canvas size to container size
                 const container = canvas.parentElement;
@@ -1619,7 +1605,17 @@
                 );
             };
             
-            img.src = imageData;
+            // Handle image loading error (e.g., corrupted data)
+            img.onerror = function() {
+                console.error("Gagal memuat gambar untuk canvas:", canvasId);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "#ffcccc";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "#cc0000";
+                ctx.font = "20px Poppins";
+                ctx.textAlign = "center";
+                ctx.fillText("❌ Gambar Gagal Dimuat", canvas.width / 2, canvas.height / 2);
+            };
         }
 
         // Helper function for creating cropped image (legacy support)
@@ -1627,7 +1623,9 @@
             return imageData; // This is now handled by canvas drawing
         }
 
-        // Show current question
+        // =================================================================
+        // PERBAIKAN UTAMA: showQuestion() diperbarui
+        // =================================================================
         function showQuestion() {
             if (gameState.currentQuestionIndex >= gameState.questions.length) {
                 endGame();
@@ -1649,6 +1647,32 @@
             elements.scoreDisplay.textContent = `🏆 Skor: ${gameState.score}`;
             elements.gameMessage.classList.add('hidden');
             
+            // Memastikan gambar di-crop digambar ulang setiap kali slide pertanyaan baru ditampilkan
+            const currentQuestion = gameState.questions[gameState.currentQuestionIndex];
+            if (currentQuestion) {
+                try {
+                    const cropData = JSON.parse(currentQuestion.crop_data);
+                    const canvasId = `cropped-${gameState.currentQuestionIndex}`;
+                    // Panggil fungsi gambar untuk mengisi canvas dengan gambar yang di-crop
+                    drawCroppedImage(currentQuestion.image_data, cropData, canvasId);
+                } catch (e) {
+                    console.error("Gagal memproses crop data untuk soal ini:", e);
+                    // Tampilkan pesan error pada canvas jika data gagal diproses
+                    const canvas = document.getElementById(`cropped-${gameState.currentQuestionIndex}`);
+                    if (canvas) {
+                         const ctx = canvas.getContext('2d');
+                         ctx.clearRect(0, 0, canvas.width, canvas.height);
+                         ctx.fillStyle = "#ffcccc";
+                         ctx.fillRect(0, 0, canvas.width, canvas.height);
+                         ctx.fillStyle = "#cc0000";
+                         ctx.font = "20px Poppins";
+                         ctx.textAlign = "center";
+                         ctx.fillText("❌ Gagal Memuat Gambar", canvas.width / 2, canvas.height / 2);
+                    }
+                }
+            }
+            // =================================================================
+
             // Start timer
             startTimer();
 
@@ -1658,12 +1682,17 @@
                 setTimeout(() => answerInput.focus(), 500);
             }
         }
+        // =================================================================
 
         // Start timer
         function startTimer() {
             gameState.timeLeft = parseInt(currentConfig.timer_duration || defaultConfig.timer_duration);
             elements.timeLeft.textContent = gameState.timeLeft;
             elements.timer.classList.remove('warning');
+            
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+            }
             
             gameState.timerInterval = setInterval(() => {
                 gameState.timeLeft--;

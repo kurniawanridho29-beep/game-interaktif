@@ -532,7 +532,9 @@
             
             showScreen('game');
             generateQuestionSlides();
-            showQuestion();
+            
+            // Tambahkan delay kecil untuk memastikan DOM dirender sebelum menggambar
+            setTimeout(() => showQuestion(), 50); 
         }
 
         // Generate question slides
@@ -565,7 +567,7 @@
             const canvas = document.getElementById(canvasId);
             if (!canvas) return;
             
-            // Hapus border jika sebelumnya ada dari showFullImage
+            // PENTING: Hapus border saat menggambar ulang gambar crop
             canvas.style.border = 'none';
 
             const ctx = canvas.getContext('2d');
@@ -610,7 +612,7 @@
             };
         }
 
-        // Fungsi baru untuk menampilkan gambar penuh
+        // Fungsi BARU untuk menampilkan gambar penuh
         function showFullImage(questionIndex, imageData) {
             const canvasId = `cropped-${questionIndex}`;
             const canvas = document.getElementById(canvasId);
@@ -635,7 +637,7 @@
 
                 ctx.drawImage(img, offsetX, offsetY, newWidth, newHeight);
                 
-                // Tambahkan border hijau sebagai feedback visual
+                // PENTING: Tambahkan border hijau sebagai feedback visual
                 canvas.style.transition = 'border 0.3s ease';
                 canvas.style.border = '5px solid #2ed573'; 
             };
@@ -659,12 +661,12 @@
                 return;
             }
 
-            // Hide all slides
+            // 1. Sembunyikan semua slide
             document.querySelectorAll('.question-slide').forEach(slide => {
                 slide.classList.remove('active');
             });
 
-            // Show current slide
+            // 2. Tampilkan slide saat ini
             const currentSlide = document.getElementById(`slide-${gameState.currentQuestionIndex}`);
             if (currentSlide) {
                 currentSlide.classList.add('active');
@@ -674,7 +676,7 @@
             elements.scoreDisplay.textContent = `🏆 Skor: ${gameState.score}`;
             elements.gameMessage.classList.add('hidden');
             
-            // PERBAIKAN: Memastikan gambar di-crop digambar ulang setiap kali slide pertanyaan baru ditampilkan
+            // 3. LOGIKA PENGGAMBARAN ULANG GAMBAR CROP SAAT SLIDE AKTIF
             const currentQuestion = gameState.questions[gameState.currentQuestionIndex];
             if (currentQuestion) {
                 try {
@@ -742,6 +744,7 @@
 
         // Check answer (SUDAH DIPERBAIKI DENGAN FITUR SHOW FULL IMAGE)
         function checkAnswer(questionIndex) {
+            // HENTIKAN TIMER SAAT JAWABAN DIKIRIM
             if (gameState.timerInterval) {
                 clearInterval(gameState.timerInterval);
             }
@@ -754,6 +757,8 @@
             if (!userAnswer) {
                 showGameMessage('⚠️ Harap isi jawaban terlebih dahulu!', 'error');
                 answerInput.focus();
+                // Lanjutkan timer jika jawaban kosong
+                startTimer(); 
                 return;
             }
             
@@ -774,6 +779,7 @@
             // FITUR BARU: Tampilkan gambar penuh setelah jawaban diverifikasi
             showFullImage(questionIndex, currentQuestion.image_data);
             
+            // Lanjut ke soal berikutnya setelah 3 detik
             setTimeout(nextQuestion, 3000);
         }
 
